@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ترويقة - شاشة الكاشير</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0b0c;
+      --card: #151412;
+      --gold: #d4af37;
+      --text: #f5f0e1;
+      --muted: #a69c85;
+    }
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #1d1a14 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .panel {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border: 1.5px solid var(--gold);
+      border-radius: 22px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    }
+    h1 {
+      margin: 0;
+      color: var(--gold);
+      font-size: 28px;
+      font-weight: 900;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 4px 0 20px;
+    }
+    .pin-box {
+      background: #0d0c0b;
+      border: 2px solid var(--gold);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .pin-label { font-size: 13px; color: var(--muted); }
+    .pin {
+      font-size: 56px;
+      font-weight: 900;
+      color: var(--gold);
+      letter-spacing: 10px;
+      margin: 6px 0;
+      line-height: 1;
+    }
+    .timer { font-size: 13px; color: var(--text); }
+    .qr-wrap {
+      background: #fff;
+      display: inline-block;
+      padding: 12px;
+      border-radius: 14px;
+      margin: 10px 0;
+    }
+    .qr-url {
+      font-size: 11px;
+      color: var(--muted);
+      word-break: break-all;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h1>لوحة الكاشير - ترويقة</h1>
+    <p class="sub">اعرض الرقم السري للعميل عند الدفع لتسجيل الختم</p>
+
+    <div class="pin-box">
+      <div class="pin-label">الرقم السري للساعة الحالية</div>
+      <div class="pin" id="pinDisplay">----</div>
+      <div class="timer" id="timerDisplay">يتغير بعد: --:--</div>
+    </div>
+
+    <div class="qr-wrap">
+      <img id="qrImg" width="180" height="180" alt="QR Code" />
+    </div>
+    <div class="qr-url" id="urlText"></div>
+  </div>
+
+  <script>
+    // ====== نفس الإعدادات الموجودة في index.html ======
+    const CONFIG = {
+      SECRET_SEED: 'TARWEEQA_2026_SECRET',
+      PIN_INTERVAL_HOURS: 1
+    };
+
+    function getCurrentPin() {
+      const slot = Math.floor(Date.now() / (CONFIG.PIN_INTERVAL_HOURS * 3600 * 1000));
+      const str = `${CONFIG.SECRET_SEED}-${slot}`;
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+      }
+      return String(Math.abs(hash) % 9000 + 1000);
+    }
+
+    function updateCashier() {
+      const intervalMs = CONFIG.PIN_INTERVAL_HOURS * 3600 * 1000;
+      const now = Date.now();
+      const remMs = intervalMs - (now % intervalMs);
+      const mins = Math.floor(remMs / 60000);
+      const secs = Math.floor((remMs % 60000) / 1000);
+
+      document.getElementById('pinDisplay').textContent = getCurrentPin();
+      document.getElementById('timerDisplay').textContent =
+        `يتغير تلقائياً بعد: ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    // توليد QR Code يشير تلقائياً لملف العميل (index.html) في نفس الفولدر
+    const customerUrl = window.location.href.replace(/cashier\.html.*$/i, 'index.html');
+    document.getElementById('qrImg').src =
+      `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(customerUrl)}`;
+    document.getElementById('urlText').textContent = customerUrl;
+
+    updateCashier();
+    setInterval(updateCashier, 1000);
+  </script>
+</body>
+</html>
